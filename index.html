@@ -4,24 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sélecteur matériel CVC</title>
-<meta name="claude:search" content="Outil de sélection de matériel de climatisation et pompe à chaleur. On saisit les pièces et leurs surfaces, un ratio en W/m² calcule les besoins en chaud et en froid, puis l'outil propose pour chaque marque le modèle adapté en gainable, mural multisplit, console ou PAC air/eau, avec bruit, rendements et prix. Filtres techniques, fiches de gamme, catalogue modifiable, relevé de chantier par unité (liaisons, goulottes, condensats, électricité), photos annotées et fiche de chiffrage PDF avec bordereau et heures de main d'œuvre, affaires enregistrées. Présentation aux couleurs ACF Chappert, bleu marine et rouge, logo en tête.">
+<meta name="claude:search" content="Outil de sélection de matériel de climatisation et pompe à chaleur. On saisit les pièces et leurs surfaces, un ratio en W/m² calcule les besoins en chaud et en froid, puis l'outil propose pour chaque marque le modèle adapté en gainable, mural multisplit, console ou PAC air/eau, avec bruit, rendements et prix. Filtres techniques, fiches de gamme, catalogue modifiable, relevé de chantier par unité (liaisons, goulottes, condensats, électricité), photos annotées et fiche de chiffrage PDF avec bordereau et heures de main d'œuvre, affaires enregistrées. Parcours en six étapes de visite (client, pièces, matériel, relevé, photos, fiche devis), aux couleurs ACF Chappert, bleu et rouge, logo en tête.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--navy:#042c7e;--red:#c40506;--bg:light-dark(#f2f3f5,#0a0f1e);--pn:light-dark(#fff,#111a30);--ink:light-dark(#0d1424,#e9edf5);--mut:light-dark(#545b69,#a3abbd);--acc:light-dark(#042c7e,#8fb0ff);--hot:light-dark(#c40506,#ff6b5e);--on:light-dark(#fff,#0a0f1e);--ln:light-dark(#d6d9df,#26304a);--soft:light-dark(#f6f7f9,#0d1528)}
+:root{color-scheme:light dark;--navy:#0a549c;--deep:#06315c;--red:#e2483d;--bg:light-dark(#f2f3f5,#0a0f1e);--pn:light-dark(#fff,#111a30);--ink:light-dark(#0d1424,#e9edf5);--mut:light-dark(#545b69,#a3abbd);--acc:light-dark(#0a549c,#8cbcf0);--hot:light-dark(#cf3a30,#ff7a70);--on:light-dark(#fff,#0a0f1e);--ln:light-dark(#d6d9df,#26304a);--soft:light-dark(#f6f7f9,#0d1528)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Lato,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-header{background:#fff;color:#0d1424;border-bottom:1px solid #d6d9df}header .wrap{display:flex;align-items:center;gap:clamp(14px,3vw,32px)}header img{height:clamp(64px,10vw,104px);width:auto;flex:none}
-header h1{font-size:clamp(28px,4.4vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;color:var(--navy)}
-header p{margin:0;color:#3d4454;max-width:68ch}@media(max-width:600px){header .wrap{flex-direction:column;align-items:flex-start}header p{font-size:15px}}
-h2{font-size:22px;margin:0 0 12px;line-height:1.2;font-weight:800;color:var(--acc)}
+header{background:var(--deep);color:#fff}header .wrap{display:flex;align-items:center;gap:clamp(14px,3vw,32px)}header img{height:clamp(72px,11vw,120px);width:auto;flex:none}
+header h1{font-size:clamp(28px,4.4vw,46px);line-height:1.05;margin:0 0 6px;font-weight:900;color:#fff}
+header p{margin:0;color:#d3e2f3;max-width:68ch}@media(max-width:600px){header .wrap{flex-direction:column;align-items:flex-start}header p{font-size:15px}}
+h2{font-size:24px;margin:0 0 12px;line-height:1.2;font-weight:900;color:var(--acc)}
 h3{font-size:17px;margin:0 0 8px}
-.grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px;align-items:start}
-@media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}}
+[data-pg]{display:none}
+body[data-step=cli] [data-pg~=cli],body[data-step=pie] [data-pg~=pie],body[data-step=sel] [data-pg~=sel],body[data-step=rel] [data-pg~=rel],body[data-step=pho] [data-pg~=pho],body[data-step=dev] [data-pg~=dev],body[data-step=aff] [data-pg~=aff],body[data-step=cat] [data-pg~=cat]{display:block}
+nav.steps{background:var(--navy);border-bottom:3px solid var(--red);position:sticky;top:0;z-index:5;padding:0 max(4vw,16px)}
+nav.steps>div{max-width:1240px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.steps button{flex:none;border:0;border-radius:0;color:#fff;background:transparent;font-weight:700;font-size:15px;min-height:48px;padding:6px 12px;display:flex;align-items:center;gap:8px}
+nav.steps button i{font-style:normal;width:26px;height:26px;border-radius:50%;border:2px solid rgb(255 255 255/.55);display:grid;place-items:center;font-size:13px;font-weight:900}
+nav.steps button.ok i{background:#fff;border-color:#fff;color:var(--navy)}
+nav.steps button[aria-current=page]{background:var(--bg);color:var(--acc)}
+nav.steps button[aria-current=page] i{border-color:var(--acc)}
+nav.steps button.ok[aria-current=page] i{background:var(--acc);color:var(--on)}
+nav.steps .sp{flex:1 0 16px}
+nav.steps button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.stepnav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px}
+.stepnav .msg{flex:1 1 12em;margin:0}
+.stepnav button{min-width:9em}
+.stephd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 16px}
+.stephd b{font-size:clamp(26px,3.6vw,38px);font-weight:900;line-height:1.1;color:var(--ink)}
+.stephd span{color:var(--mut)}
 .pn{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:18px}
 label{display:block;font-size:14px;color:var(--mut)}
 input,select,button,textarea{font:inherit;font-size:16px;color:var(--ink)}
@@ -116,21 +132,22 @@ textarea{min-height:0;resize:vertical}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<img src="logo-acf.png" alt="ACF Chappert – Froid, Climatisation, Ventilation, Chauffage" width="476" height="336">
+<img src="logo-acf-blanc.png" alt="ACF Chappert – Froid, Climatisation, Ventilation, Chauffage, Cuisines professionnelles" width="800" height="593">
 <div>
 <h1>Sélecteur matériel CVC</h1>
-<p>Saisissez les pièces : les besoins sont calculés au ratio W/m², puis l'outil propose le modèle de chaque marque d'après les catalogues fabricants. Complétez le relevé de chantier et les photos : la fiche PDF permet de taper le devis dans Interfast sans connaissance technique.</p>
+<p>Suivez les étapes de la visite : client, pièces, choix du matériel, relevé, photos. La fiche PDF finale permet de taper le devis dans Interfast sans connaissance technique.</p>
 </div>
 </div></header>
-<nav class="jump" aria-label="Sections"><div><a href="#h-aff">Pièces</a><a href="#h-sel">Sélection</a><a href="#h-rec">Récapitulatif</a><a href="#client-chantier">Client</a><a href="#releve-install">Relevé</a><a href="#photos">Photos</a><a href="#fiche-devis">Fiche devis</a><a href="#h-affs">Affaires</a><a href="#h-cat">Catalogue</a></div></nav>
+<nav class="steps" aria-label="Étapes"><div id="stepsBar"></div></nav>
 
 <main class="band"><div class="wrap">
-<div class="grid">
-<section class="pn" aria-labelledby="h-aff">
-<h2 id="h-aff">Affaire</h2>
+<div class="stephd" id="stepHd"></div>
+<div>
+<section class="pn" data-pg="pie" aria-labelledby="h-aff">
+<h2 id="h-aff">Pièces et besoins</h2>
 <div class="tabs" id="segs" role="group" aria-label="Type de client"><button class="sm" data-seg="res">Résidentiel</button><button class="sm" data-seg="ter">Tertiaire / collectivités</button></div>
 <div class="f2">
-<div><label for="client">Client / référence</label><input id="client" autocomplete="off"></div>
+<div><label for="client">Référence de l'affaire</label><input id="client" autocomplete="off"></div>
 <div class="res-only"><label for="isol">Isolation du bâti</label><select id="isol"></select></div>
 <div class="ter-only"><label for="sim">Simultanéité DRV (%)</label><input id="sim" type="number" inputmode="numeric" min="50" max="100" step="5"></div>
 <div class="ter-only"><label for="sys">Système DRV</label><select id="sys"><option value="">Tous</option><option value="2">2 tubes</option><option value="3">3 tubes (récupération)</option></select></div>
@@ -147,7 +164,7 @@ textarea{min-height:0;resize:vertical}
 <p class="note" id="sampleNote">Pièces d'exemple : remplacez-les par celles de votre visite.</p>
 </section>
 
-<section class="pn" aria-labelledby="h-sel">
+<section class="pn" data-pg="sel" aria-labelledby="h-sel">
 <div class="big">
 <div><b id="tc">0</b><span>besoin chaud (kW)</span></div>
 <div><b id="tf">0</b><span>besoin froid (kW)</span></div>
@@ -175,7 +192,7 @@ textarea{min-height:0;resize:vertical}
 </section>
 </div>
 
-<section class="pn" aria-labelledby="h-rec">
+<section class="pn" data-pg="dev" aria-labelledby="h-rec">
 <div class="row" style="justify-content:space-between"><h2 id="h-rec" style="margin:0">Récapitulatif pour le devis</h2>
 <div class="row"><button id="save" class="sm">Enregistrer l'affaire</button><button id="copy" class="sm pri">Copier</button></div></div>
 <pre id="recap">Choisissez une ligne avec « Retenir » dans la sélection.</pre>
@@ -184,12 +201,12 @@ textarea{min-height:0;resize:vertical}
 
 <div id="releve"></div>
 
-<section class="pn aff" aria-labelledby="h-affs">
+<section class="pn aff" data-pg="aff" aria-labelledby="h-affs">
 <h2 id="h-affs">Affaires enregistrées</h2>
 <ul id="affs"></ul>
 </section>
 
-<section class="pn" aria-labelledby="h-cat">
+<section class="pn" data-pg="cat" aria-labelledby="h-cat">
 <div class="row" style="justify-content:space-between"><h2 id="h-cat" style="margin:0">Catalogue des gammes</h2><button id="addCat" class="sm pri">Ajouter une gamme</button></div>
 <p class="note">Données reprises des catalogues fabricants 2026 (source indiquée sur chaque fiche). ★ = gamme favorite, proposée en premier. « Fiche » montre tous les modèles de la gamme.</p>
 <div class="row" style="margin:10px 0"><div style="flex:1 1 220px"><label for="q">Rechercher</label><input id="q" type="search" autocomplete="off" placeholder="Marque, gamme, référence…"></div><button id="unhide" class="sm x" hidden>Réafficher</button></div>
@@ -197,8 +214,9 @@ textarea{min-height:0;resize:vertical}
 <thead><tr><th>★</th><th>Marque</th><th>Gamme</th><th>Type</th><th>Puissances froid (kW)</th><th>Niveau</th><th></th></tr></thead>
 <tbody></tbody></table></div>
 </section>
+<div class="stepnav" id="stepNav"><button id="stPrev" class="sm">Précédent</button><button id="stSave" class="sm x">Enregistrer l'affaire</button><span class="msg" id="stMsg" role="status"></span><button id="stNext" class="sm pri">Suivant</button></div>
 </div></main>
-<footer class="band"><div class="wrap"><span><b>ACF Chappert</b> · Froid – Climatisation – Ventilation – Chauffage</span><span>Outil interne de sélection et de chiffrage</span></div></footer>
+<footer class="band"><div class="wrap"><span><b>ACF Chappert</b> · Froid – Climatisation – Ventilation – Chauffage – Cuisines professionnelles</span><span>Outil interne de sélection et de chiffrage</span></div></footer>
 
 <dialog id="fiche"><div id="ficheBody"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="sm" id="ficheClose">Fermer</button></div></dialog>
 
@@ -608,5 +626,43 @@ window.CVC={get S(){return S},db:()=>db,$,esc,fmt,eur,num,sum,uid,kc,kf,stOf,mod
 }
 </script>
 <script src="releve.js"></script>
+<script>
+{
+/* Parcours par étapes : une page par fonction, dans l'ordre de la visite client */
+const ST=[['cli','Client','Coordonnées du client et contraintes du chantier'],['pie','Pièces','Surfaces, ratios et besoins en chaud et en froid'],['sel','Matériel','Choix de la solution et du modèle pour chaque marque'],['rel','Relevé','Pose, longueurs, condensats et électricité, unité par unité'],['pho','Photos','Photos du chantier, annotées'],['dev','Fiche devis','Bordereau, récapitulatif et fiche PDF pour l’assistante']];
+const AUX=[['aff','Affaires','Affaires enregistrées : ouvrir ou supprimer'],['cat','Catalogue','Gammes et modèles des fabricants, favoris et ajouts']];
+const ALL=[...ST,...AUX],$=s=>document.querySelector(s),S=()=>window.CVC?.S;
+const done=k=>{const s=S();if(!s)return false;
+  return k==='cli'?!!(s.cli?.nom||s.cli?.tel||s.cli?.adr):k==='pie'?!!(s.rooms?.length&&s.rooms.some(r=>+r.s>0||+r.m2>0||+r.surf>0)):k==='sel'?!!s.pick:k==='rel'?Object.values(s.inst||{}).some(o=>Object.values(o||{}).some(v=>+v>0)):k==='pho'?!!s.photos?.length:false};
+let cur='cli';
+function bar(){
+  $('#stepsBar').innerHTML=ST.map(([k,l],i)=>`<button type="button" data-go="${k}" class="${done(k)?'ok':''}"${k===cur?' aria-current="page"':''}><i>${done(k)&&k!==cur?'✓':i+1}</i>${l}</button>`).join('')+'<span class="sp"></span>'+AUX.map(([k,l])=>`<button type="button" data-go="${k}"${k===cur?' aria-current="page"':''}>${l}</button>`).join('');
+}
+function go(k,top=true){
+  if(!ALL.some(x=>x[0]===k))k='cli';cur=k;if(S())S().step=k;
+  document.body.dataset.step=k;bar();
+  const i=ST.findIndex(x=>x[0]===k),it=ALL.find(x=>x[0]===k);
+  $('#stepHd').innerHTML=`<b>${i>=0?`Étape ${i+1} sur ${ST.length} · `:''}${it[1]}</b><span>${it[2]}</span>`;
+  const p=$('#stPrev'),n=$('#stNext');
+  if(i<0){p.hidden=false;p.textContent='Reprendre la visite';n.hidden=true}
+  else{p.hidden=i===0;p.textContent='Précédent : '+(ST[i-1]?.[1]||'');n.hidden=i===ST.length-1;n.textContent='Suivant : '+(ST[i+1]?.[1]||'')}
+  $('#stMsg').textContent='';
+  if(top)scrollTo({top:0});
+}
+let back='cli';
+$('#stepsBar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;if(ST.some(x=>x[0]===cur))back=cur;go(b.dataset.go)});
+$('#stPrev').addEventListener('click',()=>{const i=ST.findIndex(x=>x[0]===cur);go(i<0?back:ST[i-1][0])});
+$('#stNext').addEventListener('click',()=>{const i=ST.findIndex(x=>x[0]===cur);if(i>=0&&ST[i+1])go(ST[i+1][0])});
+$('#stSave').addEventListener('click',()=>{$('#save').click();setTimeout(()=>{$('#stMsg').textContent=$('#recMsg').textContent},700)});
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-load]'))setTimeout(()=>go('cli'),60);
+  else if(e.target.closest('#reset'))setTimeout(()=>go('cli'),60);
+  else setTimeout(bar,60);
+});
+document.addEventListener('input',()=>{clearTimeout(go.t);go.t=setTimeout(bar,400)});
+const boot=()=>{if(!S()||!$('#releve section'))return setTimeout(boot,50);go(S().step||'cli',false)};
+document.body.dataset.step='cli';boot();
+}
+</script>
 </body>
 </html>

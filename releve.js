@@ -261,7 +261,7 @@ function pf(path,l,t='txt',o){
 }
 function renderStatic(){
   box.innerHTML=`
-<section class="pn" id="client-chantier" aria-labelledby="h-cli">
+<section class="pn" data-pg="cli" id="client-chantier" aria-labelledby="h-cli">
 <h2 id="h-cli">Client et chantier</h2>
 <div class="f2">${pf('cli.nom','Nom du client')}${pf('cli.contact','Contact sur place')}${pf('cli.tel','Téléphone','tel')}${pf('cli.mail','E-mail','mail')}
 ${pf('cli.adr','Adresse')}${pf('cli.cp','Code postal')}${pf('cli.ville','Ville')}${pf('cli.chAdr','Adresse du chantier, si différente')}
@@ -270,7 +270,7 @@ ${pf('ch.visite','Date de la visite','date')}${pf('ch.tech','Visite faite par')}
 ${pf('ch.depose','Dépose d’ancien matériel (laisser vide si aucune)')}${pf('ch.recup','Récupération de fluide','sel',ONZ)}${pf('ch.annexes','Travaux annexes (peinture, faux plafond…)')}</div>
 </section>
 
-<section class="pn" id="releve-install" aria-labelledby="h-inst">
+<section class="pn" data-pg="rel" id="releve-install" aria-labelledby="h-inst">
 <h2 id="h-inst">Relevé d’installation</h2>
 <p class="note" style="margin:0 0 10px">Une fiche par unité de la solution retenue. Les longueurs servent directement au chiffrage des fournitures et de la main d’œuvre.</p>
 <div id="units"></div>
@@ -279,7 +279,7 @@ ${pf('ch.depose','Dépose d’ancien matériel (laisser vide si aucune)')}${pf('
 ${pf('el.diff','Différentiel 30 mA type A','sel',DIFF)}${pf('el.abo','Abonnement','sel',ABO)}${pf('el.kva','Puissance souscrite (kVA)')}${pf('el.rem','Remarque électrique')}</div>
 </section>
 
-<section class="pn" id="photos" aria-labelledby="h-ph">
+<section class="pn" data-pg="pho" id="photos" aria-labelledby="h-ph">
 <div class="row" style="justify-content:space-between"><h2 id="h-ph" style="margin:0">Photos du chantier</h2>
 <label class="btn pri" for="phIn">Ajouter des photos</label><input id="phIn" type="file" accept="image/*" multiple class="vh"></div>
 <p class="note" id="phNote">Ajoutez les photos de la visite, puis « Annoter » pour dessiner, placer des repères numérotés et écrire des notes.</p>
@@ -287,7 +287,7 @@ ${pf('el.diff','Différentiel 30 mA type A','sel',DIFF)}${pf('el.abo','Abonnemen
 <p class="msg" id="phMsg"></p>
 </section>
 
-<section class="pn" id="fiche-devis" aria-labelledby="h-fd">
+<section class="pn" data-pg="dev" id="fiche-devis" aria-labelledby="h-fd">
 <div class="row" style="justify-content:space-between"><h2 id="h-fd" style="margin:0">Fiche pour le devis</h2>
 <div class="row"><button id="bdCopy" class="sm">Copier le bordereau</button><button id="pdf" class="sm pri">Télécharger la fiche PDF</button></div></div>
 <p class="note">Tout ce qu’il faut pour taper le devis sans connaissance technique : matériel, fournitures, électricité, heures de main d’œuvre, options et points à faire confirmer. Prix = prix publics fabricant, quand le catalogue les donne.</p>
@@ -304,7 +304,7 @@ ${pf('el.diff','Différentiel 30 mA type A','sel',DIFF)}${pf('el.abo','Abonnemen
 }
 function renderUnits(U){
   $('#units').innerHTML=U.length?`<div class="units">${U.map(u=>`<div class="unit"><h3>${u.k==='ext'?'Extérieur':'Intérieur'} — ${esc(u.label)}</h3><p class="ref" style="margin:-4px 0 8px">${esc([u.m.modele,u.m.ref_ext].filter(Boolean).join(' + ')||'')}${u.m.pf?' · '+fmt(u.m.pf)+' kW':''}</p><div class="f2">${fieldsOf(u).map(f=>fld(u,f)).join('')}</div></div>`).join('')}</div>`
-    :'<p class="note">Retenez d’abord une solution dans « Sélection par marque » : les unités à poser apparaîtront ici.</p>';
+    :'<p class="note">Retenez d’abord une solution à l’étape 3, Matériel : les unités à poser apparaîtront ici.</p>';
 }
 function renderBd(B){
   const tb=$('#bd tbody');
@@ -445,12 +445,12 @@ let logoD=null;
 async function logo(){if(logoD!==null)return logoD;try{const b=await (await fetch('logo-acf.png')).blob();logoD=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b)})}catch(e){logoD=''}return logoD}
 async function makePdf(){
   const S=N(),B=build(),msg=$('#pdfMsg');
-  if(!B.sol){msg.textContent='Retenez d’abord une solution dans la sélection.';return}
+  if(!B.sol){msg.textContent='Retenez d’abord une solution à l’étape 3, Matériel.';return}
   msg.textContent='Création du PDF…';
   try{
-    const J=await lib(),doc=new J({unit:'mm',format:'a4'}),W=210,H=297,m=14,ACC=[196,5,6],NAVY=[4,44,126],INK=[13,20,36],MUT=[84,91,105],SOFT=[228,234,245],LG=await logo();
+    const J=await lib(),doc=new J({unit:'mm',format:'a4'}),W=210,H=297,m=14,ACC=[226,72,61],NAVY=[10,84,156],INK=[13,20,36],MUT=[84,91,105],SOFT=[228,234,245],LG=await logo();
     const cli=S.cli,ch=S.ch,ref=S.client||cli.nom||'Affaire';
-    const tx=LG?m+33:m;if(LG)doc.addImage(LG,'PNG',m,5,29,20.5);
+    const tx=LG?m+34:m;if(LG)doc.addImage(LG,'PNG',m,4,30,22.2);
     doc.setFillColor(...NAVY);doc.rect(0,28.5,W,2.2,'F');doc.setFillColor(...ACC);doc.rect(0,30.7,W,.9,'F');
     doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(T('Fiche de chiffrage — '+ref),tx,14);
     doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MUT);doc.text(T(`Visite du ${frDate(ch.visite)}${ch.tech?' par '+ch.tech:''} · établie le ${frDate(today())}`),tx,21);
