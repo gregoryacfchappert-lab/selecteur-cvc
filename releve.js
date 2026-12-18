@@ -59,6 +59,8 @@ function units(sol){
     e.sel.forEach(x=>I('int:'+x.r.id,x.r.n,x.m,fmName(x),{drv:true}));
   }else if(mode==='tertiaireSplit'){
     e.sel.forEach(x=>{I('int:'+x.r.id,x.r.n,x.m,fmName(x));E('ext:'+x.r.id,'Groupe extérieur — '+x.r.n,{modele:x.m.ref_ext,pf:x.m.pf,pc:x.m.pc,alim:x.m.alim})});
+  }else if(C.PER.includes(mode)&&e.mono){
+    e.sel.forEach(x=>{I('int:'+x.r.id,x.r.n,x.m,mode);E('ext:'+x.r.id,'Groupe extérieur — '+x.r.n,{modele:x.m.ref_ext,pf:x.m.pf,pc:x.m.pc,alim:x.m.alim})});
   }else if(C.PER.includes(mode)){
     e.sel.forEach(x=>I('int:'+x.r.id,x.r.n,x.m,mode));
     const one=e.sel.length===1,m0=e.sel[0].m;
@@ -139,8 +141,10 @@ function build(){
     add('Matériel','Commande centralisée / interface GTB',1,'u','à définir avec le client',null,true);
   }else if(mode==='tertiaireSplit'){
     e.sel.forEach(x=>add('Matériel',`Ensemble split ${fmName(x)} ${x.g.marque} ${x.g.gamme} ${fmt(x.m.pf)} / ${fmt(x.m.pc)} kW — ${x.r.n}`,1,'u',ref(x.m),x.m.prix));
+  }else if(C.PER.includes(mode)&&e.mono){
+    e.sel.forEach(x=>add('Matériel',`Ensemble monosplit ${C.UL[mode].toLowerCase()} ${g.marque} ${g.gamme} ${fmt(x.m.pf)} / ${fmt(x.m.pc)} kW (unité intérieure + groupe extérieur) — ${x.r.n}`,1,'u',[x.m.modele,x.m.ref_ext].filter(Boolean).join(' + '),x.m.prix));
   }else if(C.PER.includes(mode)){
-    e.sel.forEach(x=>add('Matériel',`${C.UL[mode]} ${g.marque} ${g.gamme} ${fmt(x.m.pf??x.m.pc)} kW — ${x.r.n}`,1,'u',x.m.modele||'',x.m.prix));
+    e.sel.forEach(x=>add('Matériel',`${C.UL[mode]} ${g.marque} ${g.gamme} ${fmt(x.m.pf??x.m.pc)} kW — ${x.r.n}`,1,'u',x.m.modele||'',x.pu??null));
     if(e.sel.length>1)add('Matériel',`Groupe extérieur multisplit ${g.marque} ${e.grp?.s?e.grp.s+' sorties':e.sel.length+' sorties'}`,1,'u',e.grp?.m.modele||'à choisir',e.grp?.m.prix??null,!e.grp);
     else if(e.sel[0].m.ref_ext)add('Matériel',`Unité extérieure ${g.marque}`,1,'u',e.sel[0].m.ref_ext,null);
   }else{
