@@ -54,7 +54,13 @@ function units(sol){
   const {g,e}=sol,S=C.S,mode=S.mode,U=[];
   const I=(key,label,m,f,o={})=>U.push({key,k:'int',label,m:m||{},f:String(f||'').toLowerCase(),...o});
   const E=(key,label,m,o={})=>U.push({key,k:'ext',label,m:m||{},...o});
-  if(mode==='drv'){
+  if(e.compo){
+    e.sel.forEach(x=>{
+      I('int:'+x.r.id,x.r.n,x.m,x.t,{gain:x.t==='gainable',nb:1});
+      if(x.link==='mono')E('ext:'+x.r.id,'Groupe extérieur — '+x.r.n,{modele:x.m.ref_ext,pf:x.m.pf,pc:x.m.pc,alim:x.m.alim});
+    });
+    if(e.nMulti)E('ext:main','Groupe extérieur multisplit',e.grp?.m||{modele:null,pf:e.tot});
+  }else if(mode==='drv'){
     E('ext:main','Groupe extérieur DRV',e.m,{drv:true});
     e.sel.forEach(x=>I('int:'+x.r.id,x.r.n,x.m,fmName(x),{drv:true}));
   }else if(mode==='tertiaireSplit'){
@@ -130,9 +136,19 @@ function build(){
   const add=(grp,des,q,u,rem='',prix=null,chk=false)=>L.push({grp,des,q:q===''||q==null?'':Math.round(q*100)/100,u,rem,prix,chk});
   const acc={},bump=(grp,des,q,u,rem='',chk=false)=>{const k=grp+'|'+des;if(!acc[k])acc[k]={grp,des,q:0,u,rem,chk};acc[k].q+=q||0};
   const {g,e}=sol,mode=S.mode,ref=m=>[m.modele,m.ref_ext].filter(Boolean).join(' + ');
+  if(e.compo){
+    e.sel.forEach(x=>add('Matériel',x.link==='mono'
+      ?`Ensemble monosplit ${C.CT[x.t].toLowerCase()} ${g.marque} ${x.g.gamme} ${fmt(x.m.pf)} / ${fmt(x.m.pc)} kW (unité intérieure + groupe extérieur) — ${x.r.n}`
+      :`Unité ${x.t==='mural'?'murale':C.CT[x.t].toLowerCase()} pour multisplit ${g.marque} ${x.g.gamme} ${fmt(x.m.pf??x.m.pc)} kW — ${x.r.n}`,
+      1,'u',x.link==='mono'?ref(x.m):(x.m.modele||''),x.pu??null,x.compat===false));
+    if(e.nMulti)add('Matériel',`Groupe extérieur multisplit ${g.marque}${e.grp?.s?' '+e.grp.s+' sorties':''} (${e.nMulti} unité${e.nMulti>1?'s':''})`,1,'u',e.grp?.m.modele||'à choisir',e.grp?.m.prix??null,!e.grp||e.warn.length>0);
+    e.warn.forEach(w=>todo.push(w));
+    todo.push('Combinaison multisplit à valider dans le livret du fabricant');
+  }
 
-  /* matériel */
-  if(mode==='drv'){
+  /* matériel (composition sur mesure : lignes ajoutées plus haut) */
+  if(e.compo){/* déjà fait */}
+  else if(mode==='drv'){
     add('Matériel',`Groupe extérieur DRV ${g.marque} ${g.gamme}${e.m.cv?' — '+fmt(num(e.m.cv))+' CV':''} (${fmt(e.m.pf)} kW froid / ${fmt(e.m.pc)} kW chaud)`,1,'u',ref(e.m),e.m.prix);
     e.sel.forEach(x=>add('Matériel',`Unité intérieure DRV ${fmName(x)} ${x.g.gamme} ${fmt(x.m.pf)} kW — ${x.r.n}`,1,'u',ref(x.m),x.m.prix));
     add('Matériel',`Dérivations frigorifiques ${g.marque} (joints / collecteurs)`,Math.max(1,e.sel.length-1),'u','nombre et références selon le logiciel du fabricant',null,true);

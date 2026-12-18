@@ -20,7 +20,11 @@ header h1{font-size:clamp(28px,4.4vw,46px);line-height:1.05;margin:0 0 6px;font-
 header p{margin:0;color:#d3e2f3;max-width:68ch}@media(max-width:600px){header .wrap{flex-direction:column;align-items:flex-start}header p{font-size:15px}}
 h2{font-size:24px;margin:0 0 12px;line-height:1.2;font-weight:900;color:var(--acc)}
 h3{font-size:17px;margin:0 0 8px}
+[hidden]{display:none!important}
 [data-pg]{display:none}
+.cr{border:1px solid var(--ln);border-left:4px solid var(--acc);border-radius:6px;padding:10px 12px;margin-bottom:10px;background:var(--soft)}
+.crh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}.crh span{color:var(--mut);font-size:14px;flex:1}.crp{font-variant-numeric:tabular-nums}
+.crf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}.crf select{background:var(--pn)}
 body[data-step=cli] [data-pg~=cli],body[data-step=pie] [data-pg~=pie],body[data-step=sel] [data-pg~=sel],body[data-step=rel] [data-pg~=rel],body[data-step=pho] [data-pg~=pho],body[data-step=dev] [data-pg~=dev],body[data-step=aff] [data-pg~=aff],body[data-step=cat] [data-pg~=cat]{display:block}
 nav.steps{background:var(--navy);border-bottom:3px solid var(--red);position:sticky;top:0;z-index:5;padding:0 max(4vw,16px)}
 nav.steps>div{max-width:1240px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
@@ -174,6 +178,7 @@ textarea{min-height:0;resize:vertical}
 <div class="tabs" id="modes" role="group" aria-label="Type de solution"></div>
 <div class="tabs" id="split" role="group" aria-label="Groupes extérieurs" hidden><button class="sm" data-split="mono">Monosplits : 1 groupe par pièce</button><button class="sm" data-split="multi">Multisplit : 1 seul groupe</button></div>
 <div class="chips" id="brands" role="group" aria-label="Marques"></div>
+<div id="compo" hidden></div>
 <details class="flt" id="fltBox"><summary>Critères techniques <span id="fltN" class="note"></span></summary>
 <div class="f4" style="margin-top:10px">
 <div><label for="fDb">Bruit intérieur max (dB(A))</label><input id="fDb" type="number" inputmode="numeric" placeholder="ex. 22"></div>
@@ -261,8 +266,8 @@ const eur=n=>n==null?'—':Number(n).toLocaleString('fr-FR',{maximumFractionDigi
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const ISOL={rt2012:['RT 2012 / RE 2020',40,60],bonne:['Bonne isolation',60,80],moyenne:['Isolation moyenne',80,100],faible:['Isolation faible',100,120],ancienne:['Ancien non isolé',120,130]};
-const TYPES={gainable:'Gainable',mural:'Mural / multisplit',console:'Console',cassette:'Cassette',airEau:'PAC air/eau',eauEau:'PAC eau/eau',multiGroupe:'Groupe multisplit',drv:'DRV / VRF / VRV',tertiaireSplit:'Split tertiaire',drvExt:'DRV — groupe ext.',drvInt:'DRV — unité int.',drvKit:'DRV — boîtier'};
-const RMODES=['gainable','mural','console','cassette','airEau','eauEau'],TMODES=['drv','tertiaireSplit','airEau','eauEau'];
+const TYPES={gainable:'Gainable',mural:'Mural / multisplit',console:'Console',cassette:'Cassette',airEau:'PAC air/eau',eauEau:'PAC eau/eau',multiGroupe:'Groupe multisplit',compo:'Sur mesure (multi / mixte)',drv:'DRV / VRF / VRV',tertiaireSplit:'Split tertiaire',drvExt:'DRV — groupe ext.',drvInt:'DRV — unité int.',drvKit:'DRV — boîtier'};
+const RMODES=['gainable','mural','console','cassette','compo','airEau','eauEau'],TMODES=['drv','tertiaireSplit','airEau','eauEau'];
 let MODES=RMODES;
 const USAGE={bureau:['Bureau',70,100],reunion:['Salle de réunion',70,150],commerce:['Commerce / accueil',80,130],restaurant:['Restaurant',80,180],classe:['Salle de classe',70,130],atelier:['Atelier',90,90],hall:['Hall / circulation',60,70],serveur:['Local serveur',0,300],perso:["Ratios de l'affaire",null,null]};
 const FMTS={auto:'Auto','cassette 600':'Cassette 600×600','cassette 4':'Cassette 4 voies',gainable:'Gainable',mural:'Mural',plafonnier:'Plafonnier',console:'Console'};
@@ -374,13 +379,88 @@ function evalTS(brand,T){
 function sysOk(g){if(!S.sys)return true;const s=String(g.systeme||'').toLowerCase(),is3=/3 tubes|r[ée]cup/.test(s);return S.sys==='3'?is3:(!is3||/\bou\b/.test(s))}
 
 function gammesFor(){
+  if(S.mode==='compo')return[{id:'compo',marque:compoCfg().marque,gamme:'Composition sur mesure',type:'compo',pseudo:true}];
   if(S.mode==='drv')return cat.filter(g=>g.type==='drvExt'&&!S.off.includes(g.marque)&&sysOk(g));
   if(S.mode==='tertiaireSplit')return [...new Set(cat.filter(g=>g.type==='tertiaireSplit'||RES1.includes(g.type)).map(g=>g.marque))].filter(b=>!S.off.includes(b)).map(b=>({id:'ts:'+b,marque:b,gamme:'Splits tertiaires (toutes gammes)',type:'tertiaireSplit',pseudo:true}));
   return cat.filter(g=>g.type===S.mode&&!S.off.includes(g.marque));
 }
 const isMono=T=>S.split!=='multi'||(T.rooms||[]).length<2;
+/* ---------- composition sur mesure : groupe et unités choisis indépendamment ---------- */
+const CT={mural:'Mural',console:'Console',cassette:'Cassette',gainable:'Gainable'};
+const r1n=x=>Math.round(x*10)/10;
+function compoCfg(){
+  if(!S.compo||typeof S.compo!=='object')S.compo={};
+  const c=S.compo;c.rooms=c.rooms&&typeof c.rooms==='object'?c.rooms:{};c.grp=c.grp||'auto';
+  if(!c.marque)c.marque=BRANDS.find(b=>cat.some(g=>g.type==='multiGroupe'&&g.marque===b))||BRANDS[0];
+  return c;
+}
+const gOf=(t,b)=>cat.filter(g=>g.type===t&&g.marque===b).sort((x,y)=>(!!y.fav-!!x.fav));
+const grpOpts=b=>cat.filter(x=>x.type==='multiGroupe'&&x.marque===b).flatMap(x=>mods(x).map(m=>({key:x.id+'|'+(m.modele||''),x,m,s:maxNum(m.sorties??x.sorties),compat:String(m.gammes_int_compatibles??x.gammes_int_compatibles??'')})))
+  .sort((a,b)=>(a.s??9)-(b.s??9)||(kw(a.m)??0)-(kw(b.m)??0));
+const GENW=/^(gainable|gainables|mural|muraux|multi|confort|plus|console|consoles|cassette|cassettes|inverter|initiale|standard|compact|compacts|pression|basse|moyenne|haute|split|power|digital|essentiel|optimised|heating|extra|plat)$/;
+function compatOk(o,g,m){ // null = pas d'info, true / false sinon
+  if(!o?.compat)return null;const t=o.compat.toLowerCase();
+  const toks=[...String(g.gamme).split(/[\s()\/,+·]+/).filter(s=>s.length>=4),String(m.modele||'').replace(/\d.*$/,'').trim()].map(s=>s.toLowerCase()).filter(s=>s.length>=3&&!GENW.test(s));
+  return toks.some(s=>t.includes(s));
+}
+const grpLbl=o=>`${o.m.modele||o.x.gamme}${o.s?' · '+o.s+' sorties':''}${kw(o.m)?' · '+fmt(kw(o.m))+' kW':''}${o.m.prix!=null?' · '+eur(o.m.prix):''}`;
+function evalCompo(T){
+  const c=compoCfg(),b=c.marque,GA=grpOpts(b),nM=T.rooms.filter(x=>(c.rooms[x.r.id]||{}).link!=='mono').length,GN=GA.filter(o=>o.s==null||o.s>=nM),GO=GN.length?GN:GA;
+  if(!T.rooms.length)return{ok:false,compo:true,sel:[],warn:[],txt:'Saisissez au moins une pièce avec sa surface.'};
+  const sel=T.rooms.map(x=>{
+    const rc=c.rooms[x.r.id]||{},t=CT[rc.t]?rc.t:'mural',gs=gOf(t,b),link=rc.link==='mono'?'mono':'multi';
+    const g=gs.find(y=>y.id===rc.gid)||(link==='multi'?gs.find(y=>GO.some(o=>compatOk(o,y,mods(y)[0]||{})===true)):gs.find(y=>mods(y).some(m=>m.ref_ext)))||gs[0];
+    if(!g)return{r:x.r,t,link,nf:x.nf,nc:x.nc,err:`pas de gamme ${CT[t].toLowerCase()} ${b} au catalogue`};
+    const only=link==='mono'?(m=>m.ref_ext):null;
+    let m=rc.mod?mods(g).find(y=>y.modele===rc.mod&&(!only||only(y))):null;const auto=!m;
+    if(!m)m=pickM(g,x.c,x.f,only);
+    return{r:x.r,t,g,m,auto,link,nf:x.nf,nc:x.nc,pu:m?(link==='mono'?m.prix:num(m.prix_ui_ht)):null,err:m?null:'hors gamme'+(link==='mono'?' en monosplit':'')};
+  });
+  const multi=sel.filter(x=>x.link==='multi'&&x.m),warn=[];let grp=null;
+  if(multi.length){
+    const opts=grpOpts(b),tot=sum(multi,x=>x.m.pf??x.m.pc);
+    if(c.grp!=='auto')grp=opts.find(o=>o.key===c.grp)||null;
+    if(!grp)grp=opts.find(o=>(o.s==null||o.s>=multi.length)&&(kw(o.m)??0)*1.5>=tot&&(kw(o.m)??0)>=sum(multi,x=>x.nf)&&multi.every(x=>compatOk(o,x.g,x.m)!==false))
+      ||opts.find(o=>(o.s==null||o.s>=multi.length)&&(kw(o.m)??0)>=sum(multi,x=>x.nf))||null;
+    if(!grp)warn.push(`Aucun groupe multisplit ${b} du catalogue ne convient : groupe à choisir`);
+    else{
+      const k=kw(grp.m),need=sum(multi,x=>x.nf);
+      if(grp.s!=null&&grp.s<multi.length)warn.push(`Le groupe n’a que ${grp.s} sorties pour ${multi.length} unités`);
+      if(k&&tot>k*1.5)warn.push(`Puissance des unités raccordées (${fmt(r1n(tot))} kW) trop forte pour le groupe (${fmt(k)} kW)`);
+      if(k&&need>k*1.05)warn.push(`Besoin froid des pièces raccordées (${fmt(r1n(need))} kW) supérieur au groupe (${fmt(k)} kW)`);
+      multi.forEach(x=>{x.compat=compatOk(grp,x.g,x.m);if(x.compat===false)warn.push(`${x.r.n} : ${x.g.gamme} n’apparaît pas dans les unités compatibles du groupe`)});
+      if(multi.length===1)warn.push('Une seule unité sur le groupe multisplit : un monosplit est souvent plus simple');
+    }
+  }
+  const errs=sel.filter(x=>x.err);
+  if(errs.length)return{ok:false,compo:true,sel,grp,warn,txt:errs.map(x=>x.r.n+' : '+x.err).join(' ; ')};
+  const pp=[...sel.map(x=>x.pu),...(multi.length?[grp?.m.prix]:[])],tot=sum(sel,x=>x.m.pf??x.m.pc),nd=sum(sel,x=>x.nf);
+  const dbs=sel.map(x=>x.m.db).filter(v=>v!=null);
+  return{ok:true,compo:true,sel,grp,nMulti:multi.length,warn,tot,cov:tot/(nd||1),prix:pp.every(p=>p!=null)?sum(pp,p=>p):null,db:dbs.length?Math.max(...dbs):null};
+}
+function renderCompo(T){
+  const c=compoCfg(),e=evalCompo(T),b=c.marque,opts=grpOpts(b),brands=[...new Set([...BRANDS,...cat.map(g=>g.marque)])];
+  const o=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
+  const autoG=c.grp==='auto'&&e.grp?'Automatique : '+grpLbl(e.grp):'Automatique';
+  const rows=e.sel.map(x=>{
+    const rc=c.rooms[x.r.id]||{},gs=x.g?gOf(x.t,b):[],ms=x.g?mods(x.g).filter(m=>x.link!=='mono'||m.ref_ext):[];
+    const p=x.pu!=null?eur(x.pu):x.m?'—':'';
+    return `<div class="cr"><div class="crh"><b>${esc(x.r.n)}</b><span>besoin ${fmt(r1n(x.nf))} kW froid · ${fmt(r1n(x.nc))} kW chaud</span><b class="crp">${p}</b></div><div class="crf">
+<div><label for="co-t-${x.r.id}">Type d’unité</label><select id="co-t-${x.r.id}" data-cr="${x.r.id}" data-k="t" aria-label="Type d'unité, ${esc(x.r.n)}">${Object.entries(CT).map(([k,l])=>o(k,l,x.t)).join('')}</select></div>
+<div><label for="co-g-${x.r.id}">Gamme</label>${gs.length?`<select id="co-g-${x.r.id}" data-cr="${x.r.id}" data-k="gid" aria-label="Gamme, ${esc(x.r.n)}">${gs.map(g=>o(g.id,(g.fav?'★ ':'')+g.gamme,x.g?.id)).join('')}</select>`:`<span class="msg">${esc(x.err||'')}</span>`}</div>
+<div><label for="co-m-${x.r.id}">Modèle</label>${x.g?`<select id="co-m-${x.r.id}" data-cr="${x.r.id}" data-k="mod" aria-label="Modèle, ${esc(x.r.n)}">${o('','Auto'+(x.auto&&x.m?' : '+(x.m.modele||'')+' '+fmt(kw(x.m))+' kW':''),rc.mod||'')}${ms.map(m=>o(m.modele||'',`${m.modele||'?'} — ${fmt(m.pf)} / ${fmt(m.pc)} kW`,x.auto?'':rc.mod)).join('')}</select>${x.err?`<span class="msg">${esc(x.err)}</span>`:''}${x.compat===false?'<span class="msg">Compatibilité avec le groupe à vérifier</span>':''}${x.m&&x.m.pf!=null&&x.m.pf<x.nf-1e-9?'<span class="msg">Sous-dimensionnée pour la pièce</span>':''}`:''}</div>
+<div><label for="co-l-${x.r.id}">Raccordement</label><select id="co-l-${x.r.id}" data-cr="${x.r.id}" data-k="link" aria-label="Raccordement, ${esc(x.r.n)}">${o('multi','Sur le groupe multisplit',x.link)}${o('mono','Son propre groupe (monosplit)',x.link)}</select></div></div></div>`}).join('');
+  $('#compo').innerHTML=`<div class="f2"><div><label for="coB">Marque du système</label><select id="coB">${brands.map(x=>o(x,x,b)).join('')}</select></div>
+<div><label for="coG">Groupe extérieur multisplit</label><select id="coG"${e.nMulti||e.sel.some(x=>x.link==='multi')?'':' disabled'}>${o('auto',autoG,c.grp)}${opts.map(x=>o(x.key,grpLbl(x),c.grp)).join('')}</select></div></div>
+<div id="coT">${rows}</div>
+${e.grp?`<p class="note">Unités compatibles avec ce groupe d’après le catalogue : ${esc(e.grp.compat||'non précisé')}</p>`:''}
+${e.warn?.length?`<div class="flt todo" style="padding:8px 12px"><b style="color:var(--hot)">À vérifier</b><ul>${e.warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:''}
+<div class="row" style="justify-content:space-between;margin-top:12px"><p style="margin:0">${e.ok?`Total matériel : <b>${e.prix!=null?eur(e.prix)+' HT':'prix incomplet'}</b>${e.prix==null?' <span class="note">(prix manquants au catalogue)</span>':''}`:`<span class="msg">${esc(e.txt||'')}</span>`}</p>
+${e.ok?`<button class="sm ${S.pick==='compo'?'pri':''}" data-pick="compo">${S.pick==='compo'?'Composition retenue':'Retenir cette composition'}</button>`:''}</div>`;
+}
 const roomList=sel=>sel.map(x=>`${esc(x.m.modele||x.g?.gamme||'')} <b>${fmt(x.m.pf??x.m.pc)}</b>`).join(' + ');
 function evalG(g,T){
+  if(S.mode==='compo')return evalCompo(T);
   if(S.mode==='drv')return evalDrv(g,T);
   if(S.mode==='tertiaireSplit')return evalTS(g.marque,T);
   if(!PER.includes(S.mode)){
@@ -450,6 +530,12 @@ function renderRes(){
   const ter=S.rooms.filter(r=>Number(r.s)>0);
   const sp=$('#split');sp.hidden=!PER.includes(S.mode)||ter.length<2;
   sp.querySelectorAll('[data-split]').forEach(b=>b.setAttribute('aria-pressed',(S.split==='multi')===(b.dataset.split==='multi')));
+  const co=S.mode==='compo';
+  $('#compo').hidden=!co;$('#res').closest('.scroll').hidden=co;$('#brands').hidden=co;
+  if(co){
+    $('#target').textContent='Choisissez pour chaque pièce le type d’unité, la gamme et le modèle (ou « Auto »), et son raccordement : sur le groupe multisplit commun ou sur son propre groupe. Le groupe se choisit à part.';
+    renderCompo(T);renderRecap(T);window.RELEVE?.render();return;
+  }
   $('#target').textContent=S.mode==='drv'
     ?`Une unité intérieure par pièce (format choisi), groupe extérieur sur ${r1(sum(ter,kf)*(S.sim||100)/100)} kW froid / ${r1(sum(ter,kc)*(S.sim||100)/100)} kW chaud (simultanéité ${S.sim||100} %${S.marge>0?', + marge '+S.marge+' %':''}), taux de raccordement vérifié.`
     :S.mode==='tertiaireSplit'?'Un split tertiaire par pièce (format choisi), chaque unité avec son groupe extérieur.'
@@ -490,7 +576,14 @@ function renderRecap(T){
   const L=[`Affaire : ${S.client||'sans nom'}`,`Besoins : chaud ${r1(sum(S.rooms,kc))} kW · froid ${r1(sum(S.rooms,kf))} kW (${S.seg==='ter'?'ratios par usage':'ratios '+S.rc+' / '+S.rf+' W/m²'})`,''];
   const M=`${g.marque} ${g.gamme}`,ref=m=>m.modele?` réf. ${m.modele}`:'',px=m=>m.prix!=null?` — ${eur(m.prix)} HT`:'';
   const fl=x=>FMTS[x.r.fp]&&x.r.fp!=='auto'?FMTS[x.r.fp].toLowerCase():(x.g?stOf(x.g):'unité');
-  if(S.mode==='drv'){
+  if(e.compo){
+    e.sel.forEach(x=>L.push(x.link==='mono'
+      ?`1 × Ensemble monosplit ${CT[x.t].toLowerCase()} ${g.marque} ${x.g.gamme} ${fmt(x.m.pf)} / ${fmt(x.m.pc)} kW${ref(x.m)} + ext. ${x.m.ref_ext} (${x.r.n})${px(x.m)}`
+      :`1 × Unité ${x.t==='mural'?'murale':CT[x.t].toLowerCase()} ${g.marque} ${x.g.gamme} ${fmt(x.m.pf??x.m.pc)} kW${ref(x.m)} (${x.r.n})${x.pu!=null?` — ${eur(x.pu)} HT`:''}`));
+    if(e.nMulti)L.push(e.grp?`1 × Groupe extérieur multisplit ${g.marque}${ref(e.grp.m)}${e.grp.s?' '+e.grp.s+' sorties':''}${px(e.grp.m)} (${e.nMulti} unité${e.nMulti>1?'s':''} raccordée${e.nMulti>1?'s':''})`:`1 × Groupe extérieur multisplit ${g.marque} : à choisir`);
+    if(e.warn.length)L.push('',...e.warn.map(w=>'À vérifier : '+w));
+    L.push('Combinaison à valider dans le livret multisplit du fabricant.');
+  }else if(S.mode==='drv'){
     L.push(`1 × Groupe extérieur DRV ${M}${ref(e.m)}${e.m.cv?' '+fmt(num(e.m.cv))+' CV':''} — ${fmt(e.m.pf)} / ${fmt(e.m.pc)} kW${px(e.m)}`);
     e.sel.forEach(x=>L.push(`1 × UI ${fl(x)} ${x.g.gamme} ${fmt(x.m.pf??x.m.pc)} kW${ref(x.m)} (${x.r.n})${px(x.m)}`));
     L.push(`Taux de raccordement : ${e.taux!=null?Math.round(e.taux)+' %':'à calculer'} (plage ${e.rg[0]}–${e.rg[1]} %${e.def?', valeur usuelle à confirmer':''})`,`Dérivations / boîtiers${String(g.systeme||'').match(/3|r[ée]cup/i)?' de récupération (3 tubes)':''} : selon schéma frigorifique`,'Commande centralisée / GTB : à définir','À valider avec le logiciel de sélection du fabricant (longueurs, dénivelés, charge).');
@@ -556,6 +649,14 @@ $('#addRoom').addEventListener('click',()=>{S.rooms.push({id:uid(),n:'Pièce '+(
 let resetArm=0;
 $('#reset').addEventListener('click',e=>{if(!resetArm){resetArm=1;e.target.textContent='Effacer la saisie ?';setTimeout(()=>{resetArm=0;e.target.textContent='Nouvelle affaire'},3000);return}resetArm=0;e.target.textContent='Nouvelle affaire';S=blank(false);all()});
 $('#segs').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(!b||b.dataset.seg===S.seg)return;S.seg=b.dataset.seg;if(S.sample)S.rooms=S.seg==='ter'?tsample():sample();S.pick=null;renderTop();renderRooms()});
+$('#compo').addEventListener('change',e=>{
+  const t=e.target,c=compoCfg();
+  if(t.id==='coB'){c.marque=t.value;c.grp='auto';c.rooms={}}
+  else if(t.id==='coG')c.grp=t.value;
+  else if(t.dataset.cr){const r=c.rooms[t.dataset.cr]={...(c.rooms[t.dataset.cr]||{}),[t.dataset.k]:t.value};if(t.dataset.k==='t'){delete r.gid;delete r.mod}if(t.dataset.k==='gid'||t.dataset.k==='link')delete r.mod}
+  renderRes();
+});
+$('#compo').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;S.pick='compo';renderRes()});
 $('#split').addEventListener('click',e=>{const b=e.target.closest('[data-split]');if(!b)return;S.split=b.dataset.split;renderRes()});
 $('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;S.mode=b.dataset.mode;renderTop();renderRes()});
 $('#brands').addEventListener('click',e=>{const b=e.target.closest('[data-brand]');if(!b)return;const n=b.dataset.brand;S.off=S.off.includes(n)?S.off.filter(x=>x!==n):[...S.off,n];renderTop();renderRes()});
@@ -637,7 +738,7 @@ const timer=setTimeout(()=>{if(!db)$('#catMsg').textContent+=' Favoris et affair
   db.collection('affaires').onSnapshot(s=>{affs=s.docs.map(d=>({id:d.id,...d.data()}));renderAffs()},()=>{});
   window.RELEVE?.setDb(db);
 })();
-window.CVC={get S(){return S},db:()=>db,$,esc,fmt,eur,num,sum,uid,kc,kf,stOf,mods,targets,gammesFor,evalG,TYPES,FMTS,UL,PER,HYD};
+window.CVC={get S(){return S},db:()=>db,$,esc,fmt,eur,num,sum,uid,kc,kf,stOf,mods,targets,gammesFor,evalG,TYPES,FMTS,UL,PER,HYD,CT};
 }
 </script>
 <script src="releve.js"></script>
