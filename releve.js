@@ -16,6 +16,8 @@ const ACCES={aucun:'Aucun moyen particulier',escabeau:'Escabeau / PIRL',echaf:'�
 const PASS={goul:'Apparent sous goulotte',icta:'Sous gaine ICTA (encastré / combles)',tpc:'Enterré sous gaine TPC',exist:'Chemin de câbles existant'};
 const CEXT={libre:'Écoulement libre au sol',evac:'À raccorder à une évacuation'};
 const TRAP={non:'Non',oui:'Oui, à créer'};
+const ZON={non:'Non (un seul thermostat)',airzone:'Airzone',altech:'Altech',koolnova:'Koolnova',shoogun:'Shoogun',autre:'Autre / à définir'};
+const ZDIF={auto:'Selon la marque (Airzone, Koolnova : plénum motorisé)',plenum:'Plénum motorisé à registres',regis:'Registres motorisés sur les gaines'};
 const EMET={exist:'Radiateurs existants conservés',plancher:'Plancher chauffant existant',ventilo:'Ventilo-convecteurs',creer:'Émetteurs à créer (à chiffrer)'};
 const ECS={non:'Pas d’eau chaude sanitaire',integre:'Ballon intégré au module',separe:'Ballon séparé à fournir',existant:'Ballon existant conservé'};
 const ONZ={non:'Non',oui:'Oui'};
@@ -27,8 +29,8 @@ const ABO={mono:'Monophasé',tri:'Triphasé'};
 const DP={averif:'À vérifier',non:'Non nécessaire',oui:'Oui, à déposer'};
 const COPRO={non:'Non',oui:'Oui : accord du syndic nécessaire'};
 
-const MO0={int_mural:3,int_console:3,int_cassette:5,int_plafonnier:4,int_gainable:8,int_hyd:8,ext_split:3,ext_drv:6,ext_pac:6,m_frigo:.25,m_goul:.15,m_alim:.08,m_gaine:.3,carot:.75,pompe:.75,mes:2,mes_drv:6};
-const MOL={int_mural:'Pose unité murale',int_console:'Pose console',int_cassette:'Pose cassette',int_plafonnier:'Pose plafonnier',int_gainable:'Pose gainable',int_hyd:'Pose module hydraulique',ext_split:'Pose groupe ext. split / multi',ext_drv:'Pose groupe ext. DRV',ext_pac:'Pose PAC extérieure',m_frigo:'Liaisons frigo / hydrauliques, par m',m_goul:'Goulotte, par m',m_alim:'Câbles électriques, par m',m_gaine:'Gaines, par m',carot:'Carottage, par unité',pompe:'Pompe de relevage, par unité',mes:'Mise en service split / PAC, par système',mes_drv:'Mise en service DRV'};
+const MO0={int_mural:3,int_console:3,int_cassette:5,int_plafonnier:4,int_gainable:8,int_hyd:8,ext_split:3,ext_drv:6,ext_pac:6,m_frigo:.25,m_goul:.15,m_alim:.08,m_gaine:.3,carot:.75,pompe:.75,mes:2,mes_drv:6,zone:1,zone_mes:2};
+const MOL={int_mural:'Pose unité murale',int_console:'Pose console',int_cassette:'Pose cassette',int_plafonnier:'Pose plafonnier',int_gainable:'Pose gainable',int_hyd:'Pose module hydraulique',ext_split:'Pose groupe ext. split / multi',ext_drv:'Pose groupe ext. DRV',ext_pac:'Pose PAC extérieure',m_frigo:'Liaisons frigo / hydrauliques, par m',m_goul:'Goulotte, par m',m_alim:'Câbles électriques, par m',m_gaine:'Gaines, par m',carot:'Carottage, par unité',pompe:'Pompe de relevage, par unité',mes:'Mise en service split / PAC, par système',mes_drv:'Mise en service DRV',zone:'Régulation pièce par pièce, par zone',zone_mes:'Paramétrage de la régulation de zones'};
 
 let assets=null,downloads=null,db=null,MO={...MO0},lastS=null,lastSig='',mem={},moTimer=0;
 
@@ -98,13 +100,14 @@ function fieldsOf(u){
     ['goul','Goulotte (m)','num'],['goulT','Type de goulotte','sel',GOUL],
     ['cond','Condensats','sel',COND],['condL','Évacuation des condensats (m)','num'],
     ['carot','Carottages (nb)','num'],['mur','Mur traversé','sel',MUR],
-    ...(u.gain?[['gaine','Gaines isolées (m)','num'],['bouches','Bouches de soufflage (nb)','num'],['trappe','Trappe de visite','sel',TRAP]]:[]),
+    ...(u.gain?[['gaine','Gaines isolées (m)','num'],['bouches','Bouches de soufflage (nb)','num'],['trappe','Trappe de visite','sel',TRAP],['zon','Régulation pièce par pièce','sel',ZON],...(C.S.inst[u.key]?.zon&&C.S.inst[u.key].zon!=='non'?[['zones','Nombre de zones (pièces régulées)','num'],['zdif','Diffusion motorisée','sel',ZDIF]]:[])]:[]),
     ['rem','Remarque','txt']];
 }
 function defaults(u){
   const d=C.S.inst[u.key]=C.S.inst[u.key]||{};
   for(const [k,,t,o] of fieldsOf(u))if(t==='sel'&&!(d[k] in o))d[k]=Object.keys(o)[0];
   if(u.gain&&d.bouches==null)d.bouches=u.nb;
+  if(u.gain&&d.zon&&d.zon!=='non'&&d.zones==null)d.zones=Math.max(2,u.nb||2);
   if(u.k==='int'&&!u.hyd&&d.pose==='mural'&&/gainable|cassette|plafonnier/.test(u.f))d.pose='plafond';
   if(u.k==='int'&&!u.hyd&&d.pose==='mural'&&/console/.test(u.f))d.pose='sol';
   return d;
@@ -220,7 +223,17 @@ function build(){
       bump('Liaisons et fournitures','Grille de reprise + plénum de reprise + filtre',1,'u');
       bump('Liaisons et fournitures','Plénum de soufflage piquages',1,'u');
       if(d.trappe==='oui')bump('Divers et options','Création d’une trappe de visite',1,'u');
-      bump('Électricité','Thermostat / commande filaire',1,'u','vérifier si fourni',true);
+      if(d.zon&&d.zon!=='non'){
+        const z=Math.max(2,n('zones')||u.nb||2),mq=ZON[d.zon],pl=d.zdif==='plenum'||d.zdif!=='regis'&&/airzone|koolnova/.test(d.zon),ar=' — à chiffrer chez le fabricant';
+        add('Matériel',`Régulation pièce par pièce ${mq} : carte centrale / passerelle compatible ${u.m?.modele||'unité gainable'} — ${name}`,1,'u','compatibilité avec le gainable à confirmer'+ar,null,true);
+        add('Matériel',pl?`Plénum de soufflage motorisé ${mq} ${z} sorties (registres intégrés)`:`Registre motorisé ${mq} Ø selon gaine`,pl?1:z,'u',pl?'dimensions selon le gainable'+ar:'un par zone'+ar,null,true);
+        add('Matériel',`Thermostat d’ambiance ${mq} (filaire ou radio)`,z,'u','un par pièce régulée'+ar,null,true);
+        add('Matériel','Registre de by-pass / décompression (ou gestion du débit d’air minimum)',1,'u','selon recommandation du fabricant'+ar,null,true);
+        if(!pl)add('Liaisons et fournitures','Câble bus / alimentation des registres et thermostats',z*8,'m','estimation 8 m par zone',null,true);
+        add('Main d’œuvre',`Régulation de zones ${mq} (${z} zones) — ${name}`,z*MO.zone+MO.zone_mes,'h');
+        if(d.bouches!=null&&n('bouches')<z)todo.push(`${name} : moins de bouches (${n('bouches')||0}) que de zones (${z})`);
+      }
+      if(!d.zon||d.zon==='non')bump('Électricité','Thermostat / commande filaire',1,'u','vérifier si fourni',true);
     }
   }
   if(charge.length)add('Liaisons et fournitures','Complément de charge en fluide frigorigène (liaison au-delà de la longueur pré-chargée)','','kg','à calculer d’après la notice : '+charge.join(', '),null,true);
@@ -342,7 +355,7 @@ function renderPhotos(){
 }
 function render(){
   const S=N();if(!S||!box)return;
-  const B=build(),sig=S.pick+'|'+S.mode+'|'+B.U.map(u=>u.key+(u.m.modele||'')).join(',');
+  const B=build(),sig=S.pick+'|'+S.mode+'|'+B.U.map(u=>u.key+(u.m.modele||'')+(u.gain&&S.inst[u.key]?.zon!=='non'?'z':'')).join(',');
   if(lastS!==S){lastS=S;renderStatic();lastSig='';renderPhotos()}
   if(sig!==lastSig){lastSig=sig;renderUnits(B.U)}
   renderBd(B);
@@ -351,7 +364,7 @@ function render(){
 /* ---------- saisie ---------- */
 box.addEventListener('input',e=>{
   const t=e.target,S=C.S;if(!S)return;
-  if(t.dataset.u){S.inst[t.dataset.u]={...(S.inst[t.dataset.u]||{}),[t.dataset.k]:t.value};renderBd(build());return}
+  if(t.dataset.u){S.inst[t.dataset.u]={...(S.inst[t.dataset.u]||{}),[t.dataset.k]:t.value};if(t.dataset.k==='zon'){render();document.getElementById(t.id)?.focus()}else renderBd(build());return}
   if(t.dataset.p){const [a,b]=t.dataset.p.split('.');S[a][b]=t.value;if(a==='cli'&&b==='nom'&&!S.client){/* référence affaire reprise du nom */}renderBd(build());return}
   if(t.id==='extra'){S.extra=t.value;renderBd(build());return}
   if(t.dataset.mo){const v=num(t.value);if(v==null)return;MO={...MO,[t.dataset.mo]:v};renderBd(build());clearTimeout(moTimer);moTimer=setTimeout(()=>{db?.doc('reglages/mo').set(MO).catch(()=>{})},800)}
